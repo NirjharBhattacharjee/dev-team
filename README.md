@@ -27,6 +27,8 @@ It works for any project, new or existing. When you stop for the day, every pane
 
 `--lite` starts three panes instead: gateway, coder and reviewer. The gateway does the other jobs itself.
 
+`--autopilot` lets the team run while you're away. It never waits on you: the gateway approves the plan and merges PRs once the AI reviewer passes them and CI is green. Anything that would cost money (paid plans, cloud resources, API keys, domains) is planned separately, opened as a `needs-money` issue and never run, so free work always goes first. Irreversible actions (force-push, repo settings, deleting data, releases, deploys) are skipped. When you're back, the gateway lists both for you.
+
 Edit the `team=(...)` list in `launch.sh` to change models or effort.
 
 ## Install
@@ -45,6 +47,7 @@ From Claude Code, type `/dev-team` in a project, or run the script yourself:
 ~/.claude/skills/dev-team/launch.sh ~/code/my-app          # existing project
 ~/.claude/skills/dev-team/launch.sh ~/code/new-idea        # new: creates the folder and runs git init
 ~/.claude/skills/dev-team/launch.sh ~/code/my-app --lite   # three panes
+~/.claude/skills/dev-team/launch.sh ~/code/my-app --autopilot   # unattended, never spends money
 ```
 
 Inside tmux it switches you to the team's session (`dev-<project>`). Outside tmux it prints the `tmux attach` line. Talk to the gateway in pane 1.
