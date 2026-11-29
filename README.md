@@ -27,7 +27,7 @@ It works for any project, new or existing. When you stop for the day, every pane
 
 `--lite` starts three panes instead: gateway, coder and reviewer. The gateway does the other jobs itself.
 
-`--autopilot` lets the team run while you're away. It never waits on you: the gateway approves the plan and merges PRs once the AI reviewer passes them and CI is green. Anything that would cost money (paid plans, cloud resources, API keys, domains) is planned separately, opened as a `needs-money` issue and never run, so free work always goes first. Irreversible actions (force-push, repo settings, deleting data, releases, deploys) are skipped. When you're back, the gateway lists both for you.
+Autopilot is on by default (`--autopilot` is still accepted) and lets the team run while you're away. It never waits on you: the gateway approves the plan and merges PRs once the AI reviewer passes them and CI is green. Anything that would cost money (paid plans, cloud resources, API keys, domains) is planned separately, opened as a `needs-money` issue and never run, so free work always goes first. Irreversible actions (force-push, repo settings, deleting data, releases, deploys) are skipped. When you're back, the gateway lists both for you.
 
 Edit the `team=(...)` list in `launch.sh` to change models or effort.
 
@@ -95,7 +95,7 @@ Your own `~/.claude/CLAUDE.md` and the project's `AGENTS.md` win over it. `templ
 
 ## Warning
 
-Every pane runs with `--dangerously-skip-permissions`, so the sessions run commands and edit files without asking. That's what lets the team work unattended, but it means anything a pane decides to run, runs. Use it on code you're happy to give eight agents full access to, ideally on a machine or account without secrets you can't afford to leak. Remove the flag in `launch.sh` if you'd rather approve each action.
+Every pane runs with `--dangerously-skip-permissions` and its own settings (`bypassPermissions`, reads outside the project allowed, `~/.claude` and temp folders added), so no prompt ever stops it, and the sessions run commands and edit files without asking. That's what lets the team work unattended, but it means anything a pane decides to run, runs. Use it on code you're happy to give eight agents full access to, ideally on a machine or account without secrets you can't afford to leak. Remove the flag in `launch.sh` if you'd rather approve each action.
 
 Eight sessions also use your Claude usage limit eight times as fast. `--lite` is cheaper.
 
