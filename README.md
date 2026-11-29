@@ -87,7 +87,7 @@ Your own `~/.claude/CLAUDE.md` and the project's `AGENTS.md` win over it. `templ
 
 - Each pane is a `claude` session started with `--append-system-prompt-file`. The file holds its role and the names of its peers. The panes message each other with Claude Code's `SendMessage`.
 - Coders follow the project's `AGENTS.md`: one worktree per task in `.worktrees/`, branch `agent/<name>`, the project's checks, `git commit -s`, a PR that closes the issue.
-- The gateway asks you once per project whether it may merge reviewed, CI-green PRs itself, and remembers the answer. Until you say yes, it never merges.
+- Autopilot: the team never waits on you. The gateway approves the plan, and merges PRs once the AI reviewer passes them and CI is green. Irreversible actions (force-push, repo settings, deleting data, releases, deploys) are skipped and listed in the next status for you to do.
 - Your `~/.claude/CLAUDE.md` and the project's `AGENTS.md` override anything in the role prompts.
 
 ## Warning

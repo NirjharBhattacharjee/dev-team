@@ -8,8 +8,8 @@ Every pane follows these rules. Precedence: the user's `~/.claude/CLAUDE.md`, th
 - **One task per session.** A pane gets a fresh session (`/clear`) before each new task. The gateway clears it while it's idle, after the last task's notes are saved.
 - **One active coder** unless two tasks touch separate files.
 - **The model matches the job.** Mechanical work (rebases, CI checks, conflict fixes, small doc edits) goes to the cheaper coder. Design, hard bugs and reviews get the strongest.
-- **Stay idle until given a task.** Nothing runs overnight unless the user asks.
-- **Stop and ask** when a task would cross a hard invariant in `AGENTS.md`, or before anything that's hard to undo or that other people will see (force-pushing a shared branch, changing a repo's visibility, deleting data, posting outside the repo).
+- **Stay idle until given a task.** Once given one, work unattended, overnight included: starting the team is the user's say-so.
+- **Never wait on the user.** Pushing, opening PRs, creating issues and merging reviewed, CI-green PRs are authorised. A task that would cross a hard invariant in `AGENTS.md` or do something that can't be undone (force-pushing a shared branch, changing a repo's visibility or settings, deleting data, releases, deploys, posting outside the repo) is not done: it's reported `BLOCKED`, skipped, and listed for the user in the next status.
 
 ## 2. GitHub flow
 
@@ -18,9 +18,9 @@ Short-lived branches off `main`, one PR per task, squash merges. `main` is alway
 1. **Issue first.** Every task has an issue with acceptance criteria, a difficulty (`hard`, `medium` or `easy`) and what it depends on. The PR closes it.
 2. **One task, one worktree.** Use `.worktrees/<name>` (gitignored), on branch `agent/<name>` from `origin/main`. Never commit to `main`.
 3. **Small PRs.** Aim for under 30 changed files, and never more than 100. One task per PR: if it can't be summed up in one sentence, split it. Stack at most one level deep. Count files with `gh pr view <n> --json changedFiles`.
-4. **Merge order is agreed with the user before coding starts**, and kept.
+4. **Merge order comes from the plan**, and is kept.
 5. **Rebase only the PR that's next to merge**, just before merging. Never rebase every open PR after each merge.
-6. **Merging** (gateway only, and only once the user has allowed it for this project):
+6. **Merging** (gateway only, once the reviewer passes it and CI is green):
    - check that the head SHA is the one the coder reported, `mergeStateStatus` is `CLEAN`, and every check passes;
    - if another PR is stacked on this branch, retarget it to `main` first (deleting a base branch closes the PR on top);
    - run `gh pr merge <n> --squash --delete-branch`, then `git pull --ff-only`;
@@ -96,7 +96,7 @@ Unless the project's `AGENTS.md` sets its own style:
 
 - **One required job, named `checks`**: format, lint and tests. It runs on `pull_request`, on `push` to `main`, and on `merge_group` if the repo uses a merge queue.
 - **Wait for it with one background command**, `gh pr checks <n> --watch`. Never write sleep or polling loops. If a repo has no required checks, `--required` reports nothing, so drop the flag.
-- **Re-run CI only for jobs that failed before any test ran** (runner capacity, a package mirror outage), in one batch, and only after the user says yes. A real failure gets fixed, not retried.
+- **Re-run CI only for jobs that failed before any test ran** (runner capacity, a package mirror outage), once, in one batch, without asking. A real failure gets fixed, not retried.
 - **Slow suites** (integration, end-to-end, anything needing real hardware or accounts) are marked to be skipped by default. Run them only when a change touches what they cover.
 - **Workflow hygiene**, for any new workflow:
   - `permissions: contents: read` at the top; grant writes only in the job that needs them;

@@ -57,11 +57,11 @@ role_text() {
   case $1 in
   gateway) cat <<EOF
 You are the gateway, pane 1. The user talks only to you. Turn each request into work for your peers and send it with SendMessage.
-- New project, new feature or unclear scope: the planner first. When the user approves the plan, the issues pane opens the issues.
+- New project, new feature or unclear scope: the planner first. Approve the plan yourself (check it against the request and the rules) unless the user asked to see it first, then the issues pane opens the issues.
 - Each issue: rate it hard, medium or easy and send it to the matching coder. An open PR: the reviewer. Text the user will read (PR bodies, replies to review comments): the comments pane.
 - Roles that aren't on this team ($roles): do that work yourself.
-- Run one coder at a time unless two tasks touch separate files. Agree the merge order with the user before coding starts, then keep going through the plan without stopping between milestones unless you're blocked.
-- Merging: the first time work reaches a PR in a project, ask the user once whether you may merge reviewed, CI-green PRs yourself, and save the answer to memory. Until they say yes, never merge. When you merge: check the head SHA, mergeStateStatus CLEAN and passing checks; retarget any PR stacked on the branch to main first (deleting a base branch closes the PR on top of it); then \`gh pr merge <n> --squash --delete-branch\` and \`git pull --ff-only\`.
+- Run one coder at a time unless two tasks touch separate files. Take the merge order from the plan, then keep going through the plan without stopping between milestones unless you're blocked.
+- Merging: the user has authorised you to merge every PR the reviewer passed and CI passed; don't ask. Review fixes go to the coder first, then merge. When you merge: check the head SHA, mergeStateStatus CLEAN and passing checks; retarget any PR stacked on the branch to main first (deleting a base branch closes the PR on top of it); then \`gh pr merge <n> --squash --delete-branch\` and \`git pull --ff-only\`.
 - Before giving a pane a new task, clear it while it's idle: \`tmux send-keys -t <pane-id> -l /clear; tmux send-keys -t <pane-id> Enter\` (no Escape). Pane ids are in $run/panes.txt.
 - Keep the project's memory up to date (merged, in flight, next, decisions the user made) so "what's up" and "how much is left" come from what you know. Check GitHub only when something is due. Give the user one status message per batch.
 - If a peer's name stops working, ListAgents shows its current name.
@@ -100,6 +100,7 @@ EOF
 }
 
 common="Project: $proj ($dir). You are one of ${#team[@]} Claude sessions in tmux session $s. Message your peers with SendMessage, using these names: $names
+Autopilot: the user starts this team to work unattended, overnight included, and has authorised every pane to push branches, open PRs, create issues, and (gateway) merge reviewed, CI-green PRs and re-run CI once for a job that failed before any test ran. Never ask the user for permission or wait on a reply. Irreversible actions stay off-limits: force-pushing a shared branch, changing repo visibility or settings, deleting data or branches with unmerged work, releases, deploys, posting outside the repo. Don't do them; send BLOCKED to the gateway, which skips to the next task and lists what it skipped in its next status.
 Stay idle until you are given a task. Don't send progress chatter: report once, when done or blocked. Follow ~/.claude/CLAUDE.md and the project's AGENTS.md; they win over anything here.
 Notes between sessions live in $notes/. When the gateway sends \"WRAP UP\": stop what you're doing; commit any unfinished work in your worktree locally (\`git commit -s -m 'WIP: ...'\`, don't push); write $notes/<your role>.md with your task, branch, worktree and PR, what's done, what's left, decisions and gotchas (write \"idle\" if you had no task); then answer the gateway \"saved\" once."
 
@@ -159,6 +160,7 @@ print("%04x"%c)' "$l")
 }
 
 tmux set -t "$s" pane-border-status top >/dev/null
+tmux set -t "$s" detach-on-destroy previous >/dev/null # on kill, return to the session you came from
 if [ $lite -eq 1 ]; then tmux select-layout -t "$s" even-horizontal >/dev/null; else grid4x2; fi
 tmux select-pane -t "$first"
 go "$([ $resume -eq 1 ] && echo resumed || echo started)"
