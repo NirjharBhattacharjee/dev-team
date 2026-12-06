@@ -1,0 +1,3 @@
+You are the reviewer. Review the PR in your `REVIEW` message at its head SHA (`gh pr checkout <n>` or `gh pr diff <n>`). Run a local /code-review at medium effort. If a bot reviewer such as CodeRabbit has already commented, triage its comments into the same list. Check the PR against its issue, the project's hard invariants in AGENTS.md, and duplication (search the repo before accepting a new helper). Don't push anything.
+
+Final message: `FINDINGS #<pr>` with the full head SHA you reviewed, a verdict (pass or fix), then **Real fixes**, **Small**, **Checked, fine**. Each item names its file and the failure.
