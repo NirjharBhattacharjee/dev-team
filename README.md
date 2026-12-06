@@ -73,6 +73,18 @@ If the gateway is stuck:
 ~/.claude/skills/dev-team/stop.sh ~/code/my-app --now    # close everything, no notes
 ```
 
+## In T3 Code
+
+`t3/` is the same team for [T3 Code](https://github.com/pingdotgg/t3code), without tmux. Install it next to the tmux skill:
+
+```bash
+ln -s ~/.claude/skills/dev-team/t3 ~/.claude/skills/dev-team-t3
+```
+
+Type `/dev-team-t3` in a new thread. That thread becomes the gateway. It doesn't keep eight sessions open: for each task it starts a child thread with the role's model (Fable plans, Opus and Sonnet code, Opus reviews, Haiku writes comments), in its own worktree when it writes code. The child reports once with its RULES.md tag and ends. The gateway watches CI, merges, and archives the child threads once their PR merges.
+
+Start a new gateway each work session. "End the session" writes `session.md` to the same notes folder, and the next `/dev-team-t3` opens from it. Role prompts live in `t3/roles/`, and `t3/RULES.md` links to the shared rules. Children run while T3 Code is open; for overnight runs leave it open.
+
 ## Rules
 
 [RULES.md](RULES.md) is loaded into every pane. It sets:
