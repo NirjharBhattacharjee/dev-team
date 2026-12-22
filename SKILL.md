@@ -1,6 +1,6 @@
 ---
 name: dev-team
-description: Start, resume or end a tmux team of Claude sessions (gateway, planner, coders, issues, reviewer, comments) for any project, new or existing. Use when the user types /dev-team, asks to start or work on a project with the team, or says to end, stop or wrap up the team session.
+description: Start, resume or end a tmux team of Claude sessions (gateway, planner, coders, reviewer) for any project, new or existing. Use when the user types /dev-team, asks to start or work on a project with the team, or says to end, stop or wrap up the team session.
 ---
 
 ## Start or resume
@@ -10,7 +10,7 @@ description: Start, resume or end a tmux team of Claude sessions (gateway, plann
 ```
 
 - `project-dir` defaults to the current directory. If the user names a project that doesn't exist yet, confirm the full path once, then pass it: the script creates the folder and runs `git init`.
-- `--lite` starts 3 panes (gateway, coder, reviewer) instead of 8. Use it when the user asks for a small team or a quick job.
+- `--lite` starts 3 panes (gateway, coder, reviewer) instead of 6. Use it when the user asks for a small team or a quick job.
 - Autopilot is on by default (`--autopilot` is accepted but no longer needed). The team works unattended: it never waits on the user and merges reviewed, CI-green PRs itself. Tasks that would cost money are planned apart, never run, and left for the user.
 - If the project has notes from an earlier session (`~/.claude/dev-team/<session>/`), every pane reads its own notes first and the gateway opens with where things were left.
 
