@@ -40,7 +40,7 @@ Edit the `team=(...)` list in `launch.sh` to change models or effort. It uses th
 
 ## Install
 
-Needs macOS or Linux, tmux, `gh` (signed in) and the `claude` CLI, version 2.1.354 or later for Opus 5.6 and Sonnet 5.6 (`claude update`). Opus 5.6 needs 30-day data retention; if your organization has zero data retention, put `claude-opus-5-5` in the team list.
+Needs macOS or Linux, tmux, `gh` (signed in) and the `claude` CLI, version 2.1.354 or later for Opus 5.6 and Sonnet 5.6 (`claude update`). Opus 5.6 needs 30-day data retention; if your organization has zero data retention, put `claude-opus-5-5` in place of `opus` in both the team list and the `fallback` line.
 
 ```bash
 git clone https://github.com/NirjharBhattacharjee/dev-team ~/.claude/skills/dev-team

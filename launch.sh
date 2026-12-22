@@ -34,6 +34,7 @@ fi
 
 # role  model  effort. Aliases follow the newest release: Opus 5.6 and Sonnet 5.6 on Claude Code 2.1.354.
 # Why these: README, "Why it's set up this way".
+fallback=opus,sonnet # tried in order for one turn when a pane's model is busy or unavailable, so an unattended pane doesn't stop
 if [ $lite -eq 1 ]; then
   team=(
     "gateway  opus medium"
@@ -63,7 +64,7 @@ You are the gateway, pane 1. The user talks only to you. Turn each request into 
 - Roles that aren't on this team ($roles): do that work yourself.
 - Run one coder at a time unless two tasks touch separate files. Agree the merge order with the user before coding starts, then keep going through the plan without stopping between milestones unless you're blocked.
 - Merging: the first time work reaches a PR in a project, ask the user once whether you may merge reviewed, CI-green PRs yourself, and save the answer to memory. Until they say yes, never merge. When you merge: check the head SHA, mergeStateStatus CLEAN and passing checks; retarget any PR stacked on the branch to main first (deleting a base branch closes the PR on top of it); then \`gh pr merge <n> --squash --delete-branch\` and \`git pull --ff-only\`.
-- Before giving a pane a new task, clear it while it's idle: \`tmux send-keys -t <pane-id> -l /clear; tmux send-keys -t <pane-id> Enter\` (no Escape). Opening the issues of an approved plan, a FIXES list and a second review round continue the same task, so don't clear for those. Pane ids are in $run/panes.txt.
+- Before giving a pane a new task, clear it while it's idle: \`tmux send-keys -t <pane-id> -l /clear; tmux send-keys -t <pane-id> Enter\` (no Escape). Don't clear a pane that's carrying on with its own task: the planner opening the issues of its plan, a coder fixing its own PR, a second review round. A coder that takes over someone else's PR is cleared first. Pane ids are in $run/panes.txt.
 - Keep the project's memory up to date (merged, in flight, next, decisions the user made) so "what's up" and "how much is left" come from what you know. Check GitHub only when something is due. Give the user one status message per batch.
 - If a peer's name stops working, ListAgents shows its current name.
 
@@ -86,7 +87,9 @@ You are a coder. Take one issue at a time from the gateway. Follow the project's
 EOF
   ;;
   reviewer) cat <<'EOF'
-You are the reviewer. Review the PRs the gateway sends you. Run a local /code-review at medium effort right away; if a bot reviewer such as CodeRabbit has already commented, triage its comments into the same list. Check every acceptance criterion of the issue by running the change where it can run, in a worktree of your own (`git fetch origin pull/<n>/head && git worktree add --detach .worktrees/review-<n> FETCH_HEAD`, removed when the PR passes), and the project's hard invariants in AGENTS.md. Reproduce each real fix or trace it to the line before you report it. For a second round, skip /code-review and read only the diff since the SHA you reviewed, against the FIXES list. Report one list to the gateway: real fixes first, then small items, then what you checked. No progress messages.
+You are the reviewer. Review the PRs the gateway sends you. Run a local /code-review at medium effort right away; if a bot reviewer such as CodeRabbit has already commented, triage its comments into the same list. Check every acceptance criterion of the issue by running the change where it can run, and the project's hard invariants in AGENTS.md. Reproduce each real fix or trace it to the line before you report it. For a second round, skip /code-review and read only the diff since the SHA you reviewed, against the FIXES list. Report one list to the gateway: real fixes first, then small items, then what you checked. No progress messages.
+- Run code only from PRs the team wrote. Review anyone else's PR by reading its diff: this pane has no permission prompts.
+- Work in a worktree of your own. Round one: `git fetch origin pull/<n>/head && git worktree add --detach .worktrees/review-<n> FETCH_HEAD`. Later rounds, inside that worktree: `git fetch origin pull/<n>/head && git checkout --detach FETCH_HEAD`. Remove it once the PR passes or is BLOCKED.
 EOF
   ;;
   esac
@@ -118,7 +121,7 @@ printf '%s\n' '{"permissions":{"defaultMode":"bypassPermissions","blockReadsOuts
 resume=0
 [ -f "$notes/session.md" ] && resume=1
 
-i=0
+i=0 ids=()
 for t in "${team[@]}"; do
   read -r role model effort <<<"$t"
   {
@@ -133,26 +136,28 @@ for t in "${team[@]}"; do
   } >"$run/$role.md"
   # Full auto: no permission prompts. The user asked for this on 2026-11-25.
   # --add-dir: the parent folder (sibling repos) and temp files, so reads there don't ask.
-  # --fallback-model: a busy or unavailable model doesn't stop an unattended pane. The pane's own model is tried again each turn.
   first_prompt=""
   [ "$role" = gateway ] && [ $resume -eq 1 ] &&
     first_prompt="'Read your notes and tell me in a few lines where we left off and what you plan to do next. Wait for my go before starting work.'"
   [ "$role" = gateway ] && [ $resume -eq 1 ] && [ $autopilot -eq 1 ] &&
     first_prompt="'Read your notes, say in a few lines where we left off, then carry on with the plan on autopilot.'"
-  cmd="claude --name '$proj-$role' --model $model --fallback-model opus,sonnet --effort $effort --dangerously-skip-permissions --add-dir '$(dirname "$dir")' --add-dir '${TMPDIR:-/tmp}' --add-dir '$HOME/.claude' --add-dir /private/tmp --settings '$run/settings.json' --append-system-prompt-file '$run/$role.md' $first_prompt"
+  cmd="claude --name '$proj-$role' --model $model --fallback-model $fallback --effort $effort --dangerously-skip-permissions --add-dir '$(dirname "$dir")' --add-dir '${TMPDIR:-/tmp}' --add-dir '$HOME/.claude' --add-dir /private/tmp --settings '$run/settings.json' --append-system-prompt-file '$run/$role.md' $first_prompt"
+  # Three columns first, then a second row under them.
   if [ $i -eq 0 ]; then
-    first=$(tmux new-session -d -P -F "#{pane_id}" -s "$s" -c "$dir" -x 240 -y 60 "$cmd")
+    id=$(tmux new-session -d -P -F "#{pane_id}" -s "$s" -c "$dir" -x 240 -y 60 "$cmd")
+  elif [ $i -lt 3 ]; then
+    id=$(tmux split-window -h -P -F "#{pane_id}" -t "$s" -c "$dir" "$cmd")
+    tmux select-layout -t "$s" even-horizontal >/dev/null
   else
-    tmux split-window -t "$s" -c "$dir" "$cmd"
-    tmux select-layout -t "$s" tiled >/dev/null # room for the next split; 6 panes end up 2 x 3
+    id=$(tmux split-window -v -P -F "#{pane_id}" -t "${ids[$((i - 3))]}" -c "$dir" "$cmd")
   fi
-  tmux select-pane -t "$s" -T "$role"
-  echo "$role $(tmux display -p -t "$s" '#{pane_id}')" >>"$run/panes.txt"
+  ids[$i]=$id
+  tmux select-pane -t "$id" -T "$role"
+  echo "$role $id" >>"$run/panes.txt"
   i=$((i + 1))
 done
 
 tmux set -t "$s" pane-border-status top >/dev/null
 tmux set -t "$s" detach-on-destroy previous >/dev/null 2>&1 || true # on kill, return to the session you came from
-[ $lite -eq 1 ] && tmux select-layout -t "$s" even-horizontal >/dev/null
-tmux select-pane -t "$first"
+tmux select-pane -t "${ids[0]}"
 go "$([ $resume -eq 1 ] && echo resumed || echo started)"
