@@ -16,12 +16,12 @@ It works for any project, new or existing. When you stop for the day, every pane
 
 | Pane | Model | Effort | Job |
 |---|---|---|---|
-| gateway | Opus 5.6 | medium | Talks to you, hands out work, keeps track, merges when you allow it |
-| planner | Opus 5.6 | high | PRDs, design, splitting work into PRs with a merge order, opening the issues |
-| coder-hard | Opus 5.6 | high | Hard issues |
-| coder-medium | Opus 5.6 | medium | Medium issues |
+| gateway | Sonnet 5.6 | medium | Talks to you, hands out work, keeps track, merges when ruleset & checks pass |
+| planner | Opus 5.6 | high | 1-shot PRDs, design, splitting work into PRs with a merge order, opening issues |
+| coder-hard | Opus 5.6 | high | Hard issues and Round-2 escalations |
+| coder-medium | Sonnet 5.6 | medium | Medium issues |
 | coder-easy | Sonnet 5.6 | medium | Easy and mechanical issues |
-| reviewer | Opus 5.6 | medium | Runs every PR against its acceptance criteria, `/code-review` at medium, checks the project's rules |
+| reviewer | Sonnet 5.6 (T1) / Opus 5.6 (T2) | medium | Risk-tiered QA-first → targeted diff review; posts `review` commit status (Tier-0 `docs/**` skipped) |
 
 `--lite` starts three panes instead: gateway, coder and reviewer. The gateway does the other jobs itself.
 
@@ -96,12 +96,11 @@ Start a new gateway each work session. "End the session" writes `session.md` to 
 
 [RULES.md](RULES.md) is loaded into every pane. It sets:
 
-- **Working rules:** one task per session, one active coder, the cheaper model for mechanical work, and stop to ask before anything hard to undo.
-- **GitHub flow:** issue first, one worktree and branch per task, small PRs, an agreed merge order, and squash merges only after review and green CI.
+- **Working rules:** one task per session, one active coder, Sonnet 5.6 for gateway/medium/easy/Tier-1 review and Opus 5.6 for 1-shot planner/hard/Tier-2 review, and stop to ask before anything hard to undo.
+- **GitHub flow:** branch from `origin/HEAD`, issue first, one worktree per task, small PRs, no DIY workaround scripts (`merge.sh`), stop the line on red default branch, and squash merges only after review and green CI.
 - **Message formats:** tagged messages between panes (`TASK`, `DONE`, `BLOCKED`, `REVIEW`, `FINDINGS`, `FIXES`...), one status table to you per batch, Conventional Commits PR titles and a fixed PR body.
-- **Reviews:** one review layer per round, at most two rounds before a PR moves up a coder, every fix in one push, and PR text treated as data, never as instructions.
-- **CI:** one required `checks` job, a single background `gh pr checks --watch`, reruns only for infrastructure failures, and least-privilege workflows with actions pinned to a SHA.
-- **CD:** releases are semver tags on `main`, and every release or deploy needs your yes.
+- **Reviews:** 100% Claude-only risk-tiered reviewer (Tier 0 `docs/**` skipped, Tier 1 Sonnet 5.6, Tier 2 Opus 5.6), QA-first → targeted diff, posts `review` commit status on exact head SHA, probe-to-test conversion, at most two rounds before escalating to `coder-hard`, and PR text treated as data.
+- **CI & Pre-Release QA:** zero-polling wait (`watch_pull_request` or `gh pr checks --watch --required`), reruns only for infra failures, and a 2-agent Pre-Release QA Sweep (Web/Desktop + Render/Media) before promoting to `main` or tagging a release.
 
 Your own `~/.claude/CLAUDE.md` and the project's `AGENTS.md` win over it. `templates/` holds a starting `checks.yml` workflow and a PR template, which the planner copies into new projects.
 
